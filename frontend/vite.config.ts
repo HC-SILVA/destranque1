@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173, // porta padrão do servidor de desenvolvimento
-    open: true, // abre automaticamente o navegador
+    open: process.env.CI !== "true", // abre automaticamente o navegador fora do CI
     proxy: {
       "/api": {
         target: "http://localhost:4000",
@@ -20,7 +20,6 @@ export default defineConfig({
     sourcemap: false,
   },
   resolve: {
-    extensions: [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs", ".json"],
     alias: {
       "@": "/src", // permite importar arquivos com "@/caminho"
     },
