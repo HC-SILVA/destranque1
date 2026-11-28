@@ -3,7 +3,7 @@ export function validarEmail(email: string): boolean {
 }
 
 export function validarSenha(password: string): boolean {
-  return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/.test(password);
+  return /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,}$/.test(password);
 }
 
 export function validarCPF(value: string): boolean {

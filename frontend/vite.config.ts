@@ -20,6 +20,7 @@ export default defineConfig({
     sourcemap: false,
   },
   resolve: {
+    extensions: [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs", ".json"],
     alias: {
       "@": "/src", // permite importar arquivos com "@/caminho"
     },
