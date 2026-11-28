@@ -6,7 +6,7 @@ import { adminMiddleware, authMiddleware } from "../middleware/authMiddleware";
 const router = Router();
 const pageSize = 9;
 
-router.get("/", authMiddleware, async (req, res) => {
+router.get("/", async (req, res) => {
   const page = Math.max(Number(req.query.page) || 1, 1);
   try {
     const courses = await prisma.course.findMany({
@@ -21,7 +21,7 @@ router.get("/", authMiddleware, async (req, res) => {
   }
 });
 
-router.get("/:id", authMiddleware, async (req, res) => {
+router.get("/:id", async (req, res) => {
   try {
     const course = await prisma.course.findUnique({
       where: { id: Number(req.params.id) },

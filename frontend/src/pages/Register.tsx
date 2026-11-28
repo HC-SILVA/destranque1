@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/Navbar";
 import { validarCPF, validarEmail, validarSenha } from "../utils/validators";
-import api from "../api/api";
+import api, { getApiErrorMessage } from "../api/api";
 import {
   Container,
   TextField,
@@ -35,8 +35,8 @@ export default function Register() {
 
       alert("Cadastro realizado com sucesso!");
       navigate("/login");
-    } catch {
-      alert("Erro ao cadastrar usuário.");
+    } catch (error) {
+      alert(getApiErrorMessage(error, "Não foi possível criar a conta. Verifique sua conexão e tente novamente."));
     }
   }
 
@@ -73,6 +73,7 @@ export default function Register() {
             margin="normal"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            helperText="Use pelo menos 8 caracteres, incluindo letras e números. Símbolos também são aceitos."
             required
           />
           <TextField
@@ -90,6 +91,7 @@ export default function Register() {
             margin="normal"
             value={cpf}
             onChange={(e) => setCpf(e.target.value)}
+            helperText="Informe um CPF válido; pontos e traço são opcionais."
             required
           />
           <Button

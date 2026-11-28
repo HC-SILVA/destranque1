@@ -36,6 +36,15 @@ function PrivateRoute({ children }: { children: JSX.Element }) {
   );
 }
 
+function PublicPage({ children }: { children: JSX.Element }) {
+  return (
+    <>
+      <NavBar />
+      {children}
+    </>
+  );
+}
+
 function AdminRoute({ children }: { children: JSX.Element }) {
   const { token, role } = useContext(AuthContext);
   if (!token) return <Navigate to="/login" />;
@@ -53,16 +62,16 @@ export default function AppRoutes() {
         <Route path="/logout" element={<Logout />} />
 
         {/* Rotas privadas */}
-        <Route path="/posts" element={<PrivateRoute><Posts /></PrivateRoute>} />
+        <Route path="/posts" element={<PublicPage><Posts /></PublicPage>} />
         <Route path="/posts/new" element={<PrivateRoute><CreatePost /></PrivateRoute>} />
         <Route path="/posts/:id/edit" element={<PrivateRoute><EditPost /></PrivateRoute>} />
 
-        <Route path="/courses" element={<PrivateRoute><Courses /></PrivateRoute>} />
+        <Route path="/courses" element={<PublicPage><Courses /></PublicPage>} />
         <Route path="/courses/new" element={<AdminRoute><CreateCourse /></AdminRoute>} />
-        <Route path="/courses/:id" element={<PrivateRoute><CourseDetails /></PrivateRoute>} />
+        <Route path="/courses/:id" element={<PublicPage><CourseDetails /></PublicPage>} />
         <Route path="/courses/:id/edit" element={<AdminRoute><EditCourse /></AdminRoute>} />
 
-        <Route path="/comments" element={<PrivateRoute><Comments /></PrivateRoute>} />
+        <Route path="/comments" element={<PublicPage><Comments /></PublicPage>} />
         <Route path="/comments/new/:postId" element={<PrivateRoute><CreateComment /></PrivateRoute>} />
         <Route path="/comments/:id/edit" element={<PrivateRoute><EditComment /></PrivateRoute>} />
 

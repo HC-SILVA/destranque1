@@ -2,7 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/Navbar";
 import { AuthContext } from "../context/AuthContext";
-import api from "../api/api";
+import api, { getApiErrorMessage } from "../api/api";
 import {
   Container,
   TextField,
@@ -28,8 +28,8 @@ export default function Login() {
       setUserName(res.data.user.name);
       alert("Login realizado com sucesso!");
       navigate("/posts");
-    } catch {
-      alert("Erro ao fazer login.");
+    } catch (error) {
+      alert(getApiErrorMessage(error, "Não foi possível fazer login. Verifique sua conexão e tente novamente."));
     }
   }
 

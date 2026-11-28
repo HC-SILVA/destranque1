@@ -21,3 +21,7 @@ export function validarCPF(cpf: string): boolean {
 
   return true;
 }
+
+export function validarSenha(password: string): boolean {
+  return /^(?=.*[A-Za-z])(?=.*\d)[^\s]{8,}$/.test(password);
+}
