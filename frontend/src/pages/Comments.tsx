@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/api";
 import { AuthContext } from "../context/AuthContext";
-import { useContext } from "react";
 import { Button, Card, CardContent, Container, Stack, Typography } from "@mui/material";
 
 interface Comment {
@@ -16,20 +15,33 @@ interface Comment {
 export default function Comments() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const { userId, token } = useContext(AuthContext);
 
-  async function fetchComments() {
+  const fetchComments = useCallback(async (isCurrent: () => boolean = () => true) => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await api.get(`/comments?page=${page}`);
-      setComments(res.data);
+      if (isCurrent()) setComments(res.data);
     } catch {
-      alert("Erro ao carregar comentários.");
+      if (isCurrent()) {
+        setLoadError(true);
+        alert("Erro ao carregar comentários.");
+      }
+    } finally {
+      if (isCurrent()) setLoading(false);
     }
-  }
+  }, [page]);
 
   useEffect(() => {
-    fetchComments();
-  }, [page]);
+    let active = true;
+    void fetchComments(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchComments]);
 
   async function handleDelete(id: number) {
     if (confirm("Deseja realmente excluir este comentário?")) {
@@ -47,9 +59,11 @@ export default function Comments() {
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Typography variant="h4" gutterBottom>Respostas às avaliações</Typography>
       {token && <Button component={Link} to="/posts" variant="contained" sx={{ mb: 3 }}>Comentar uma avaliação</Button>}
-      {comments.length === 0 && <Typography sx={{ mb: 2 }}>Ainda não há comentários.</Typography>}
+      {loading && <Typography role="status" sx={{ mb: 2 }}>Carregando comentários...</Typography>}
+      {!loading && loadError && <Typography color="error" sx={{ mb: 2 }}>Não foi possível carregar os comentários.</Typography>}
+      {!loading && !loadError && comments.length === 0 && <Typography sx={{ mb: 2 }}>Ainda não há comentários.</Typography>}
       <Stack spacing={2}>
-        {comments.map((c) => (
+        {!loading && !loadError && comments.map((c) => (
           <Card key={c.id}>
             <CardContent>
               <Typography variant="body1">{c.content}</Typography>
