@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/api";
 import { Button, Card, CardContent, Typography } from "@mui/material";
 import { AuthContext } from "../context/AuthContext";
-import { useContext } from "react";
 
 interface Post {
   id: number;
@@ -15,37 +14,40 @@ interface Post {
 export default function Posts() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const { role, userId, token } = useContext(AuthContext);
 
-  async function fetchPosts() {
+  const fetchPosts = useCallback(async (isCurrent: () => boolean = () => true) => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const res = await api.get(`/posts?page=${page}`);
-      setPosts(res.data);
+      if (isCurrent()) setPosts(res.data);
     } catch {
-      alert("Erro ao carregar posts.");
+      if (isCurrent()) {
+        setLoadError(true);
+        alert("Erro ao carregar avaliações.");
+      }
+    } finally {
+      if (isCurrent()) setLoading(false);
     }
-  }
+  }, [page]);
 
   useEffect(() => {
     let active = true;
-    api.get(`/posts?page=${page}`)
-      .then((res) => {
-        if (active) setPosts(res.data);
-      })
-      .catch(() => {
-        if (active) alert("Erro ao carregar avaliações.");
-      });
+    void fetchPosts(() => active);
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [fetchPosts]);
 
   async function handleDelete(id: number) {
     if (confirm("Deseja realmente excluir este post?")) {
       try {
         await api.delete(`/posts/${id}`);
         alert("Post excluído com sucesso!");
-        fetchPosts();
+        await fetchPosts();
       } catch {
         alert("Erro ao excluir post.");
       }
@@ -60,8 +62,10 @@ export default function Posts() {
       {token && <Link to="/posts/new">
         <Button variant="contained" color="primary">Nova avaliação</Button>
       </Link>}
-      {posts.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há avaliações publicadas.</Typography>}
-      {posts.map((p) => (
+      {loading && <Typography role="status" sx={{ mt: 3 }}>Carregando avaliações...</Typography>}
+      {!loading && loadError && <Typography color="error" sx={{ mt: 3 }}>Não foi possível carregar as avaliações.</Typography>}
+      {!loading && !loadError && posts.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há avaliações publicadas.</Typography>}
+      {!loading && !loadError && posts.map((p) => (
         <Card key={p.id} sx={{ marginTop: 2 }}>
           <CardContent>
             <Typography variant="h6">{p.title}</Typography>
