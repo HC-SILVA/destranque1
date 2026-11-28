@@ -47,7 +47,7 @@ router.post(
 );
 
 // Listar comentários, opcionalmente filtrados por post
-router.get("/", authMiddleware, async (req: Request, res: Response) => {
+router.get("/", async (req: Request, res: Response) => {
   const postId = req.query.postId ? Number(req.query.postId) : undefined;
   const page = Math.max(Number(req.query.page) || 1, 1);
   const pageSize = 10;
@@ -57,7 +57,7 @@ router.get("/", authMiddleware, async (req: Request, res: Response) => {
       where: postId ? { postId } : undefined,
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { user: true }
+      include: { user: { select: { id: true, name: true } } }
     });
     res.json(comments);
   } catch (error) {
@@ -66,13 +66,13 @@ router.get("/", authMiddleware, async (req: Request, res: Response) => {
 });
 
 // Buscar um comentário específico
-router.get("/:id", authMiddleware, async (req: Request, res: Response) => {
+router.get("/:id", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
 
   try {
     const comment = await prisma.comment.findUnique({
       where: { id },
-      include: { user: true }
+      include: { user: { select: { id: true, name: true } } }
     });
     if (!comment) return res.status(404).json({ error: "Comentário não encontrado" });
     res.json(comment);

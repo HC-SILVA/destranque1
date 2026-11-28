@@ -5,7 +5,7 @@ import { prisma } from "../prisma";
 import { body, validationResult } from "express-validator";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { validarCPF } from "../utils/validators";
+import { validarCPF, validarSenha } from "../utils/validators";
 
 const router = Router();
 
@@ -15,7 +15,7 @@ router.post(
   [
     body("name").trim().notEmpty(),
     body("email").isEmail(),
-    body("password").matches(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/),
+    body("password").custom((password) => validarSenha(password)),
     body("cpf").custom((cpf) => validarCPF(cpf)),
   ],
   async (req: Request, res: Response) => {
@@ -24,7 +24,10 @@ router.post(
       return res.status(400).json({ message: "Dados inválidos", errors: errors.array() });
     }
 
-    const { name, email, password, cpf } = req.body;
+    const name = String(req.body.name).trim();
+    const email = String(req.body.email).trim().toLowerCase();
+    const password = String(req.body.password);
+    const cpf = String(req.body.cpf).replace(/\D/g, "");
 
     try {
       const existingUser = await prisma.user.findFirst({
@@ -66,7 +69,8 @@ router.post(
       return res.status(400).json({ message: "Dados inválidos", errors: errors.array() });
     }
 
-    const { email, password } = req.body;
+    const email = String(req.body.email).trim().toLowerCase();
+    const password = String(req.body.password);
 
     try {
       const user = await prisma.user.findUnique({ where: { email } });

@@ -5,7 +5,7 @@ import { authMiddleware } from "../middleware/authMiddleware";
 const router = Router();
 const prisma = new PrismaClient();
 
-router.get("/posts", authMiddleware, async (req, res) => {
+router.get("/posts", async (req, res) => {
   const page = Math.max(Number(req.query.page) || 1, 1);
   const pageSize = 10;
   try {
@@ -20,8 +20,7 @@ router.get("/posts", authMiddleware, async (req, res) => {
         author: {
           select: {
             id: true,
-            name: true,
-            cpf: true
+            name: true
           }
         }
       }
@@ -32,11 +31,11 @@ router.get("/posts", authMiddleware, async (req, res) => {
   }
 });
 
-router.get("/posts/:id", authMiddleware, async (req, res) => {
+router.get("/posts/:id", async (req, res) => {
   try {
     const post = await prisma.post.findUnique({
       where: { id: Number(req.params.id) },
-      include: { author: true }
+      include: { author: { select: { id: true, name: true } } }
     });
     if (!post) return res.status(404).json({ error: "Post não encontrado" });
     res.json(post);

@@ -29,6 +29,7 @@ export default function Courses() {
       <Typography variant="h3" gutterBottom>Explore cursos</Typography>
       <Typography variant="subtitle1" color="text.secondary" gutterBottom>Aprenda no seu ritmo com conteúdos visuais e aulas práticas.</Typography>
       {role === "ADMIN" && <Button component={Link} to="/courses/new" variant="contained" sx={{ my: 2 }}>Criar curso</Button>}
+      {courses.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há cursos publicados.</Typography>}
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 3 }}>
         {courses.map((course) => (
           <Box key={course.id}>
