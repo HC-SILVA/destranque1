@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Box, Button, Card, CardContent, CardMedia, Chip, Typography } from "@mui/material";
 import api from "../api/api";
 import { AuthContext } from "../context/AuthContext";
-import { useContext } from "react";
 
 interface Course {
   id: number;
@@ -18,10 +17,28 @@ interface Course {
 
 export default function Courses() {
   const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const { role } = useContext(AuthContext);
 
   useEffect(() => {
-    api.get("/courses?page=1").then((response) => setCourses(response.data)).catch(() => alert("Erro ao carregar cursos."));
+    let active = true;
+    api.get("/courses?page=1")
+      .then((response) => {
+        if (active) setCourses(response.data);
+      })
+      .catch(() => {
+        if (active) {
+          setLoadError(true);
+          alert("Erro ao carregar cursos.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -29,7 +46,9 @@ export default function Courses() {
       <Typography variant="h3" gutterBottom>Explore cursos</Typography>
       <Typography variant="subtitle1" color="text.secondary" gutterBottom>Aprenda no seu ritmo com conteúdos visuais e aulas práticas.</Typography>
       {role === "ADMIN" && <Button component={Link} to="/courses/new" variant="contained" sx={{ my: 2 }}>Criar curso</Button>}
-      {courses.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há cursos publicados.</Typography>}
+      {loading && <Typography role="status" sx={{ mt: 3 }}>Carregando cursos...</Typography>}
+      {!loading && loadError && <Typography color="error" sx={{ mt: 3 }}>Não foi possível carregar os cursos.</Typography>}
+      {!loading && !loadError && courses.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há cursos publicados.</Typography>}
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 3 }}>
         {courses.map((course) => (
           <Box key={course.id}>
