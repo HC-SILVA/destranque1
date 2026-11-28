@@ -63,14 +63,29 @@ npm --prefix frontend ci
 npm run build
 ```
 
-Os testes ponta a ponta fazem requisições HTTP ao backend real ligado ao MySQL e cobrem login/cadastro válidos e inválidos, consultas públicas e os ciclos de criar, listar, editar e excluir avaliações e comentários, incluindo entradas inválidas e operações não autorizadas. Não são testes automatizados de navegador.
-Execute a suíte com Docker ativo:
+Os testes ponta a ponta da API fazem requisições HTTP ao backend real ligado ao MySQL e cobrem login/cadastro válidos e inválidos, consultas públicas e os ciclos de criar, listar, editar e excluir avaliações e comentários, incluindo entradas inválidas e operações não autorizadas. Execute a suíte com Docker ativo:
 
 ```powershell
 npm test
 ```
 
 `npm run test:e2e` é um alias para o mesmo comando. O Docker Compose inicia o banco de teste sem expor o MySQL no host.
+
+Os testes automatizados de navegador usam Playwright e verificam as páginas públicas, cadastro duplicado, login inválido e válido e os ciclos completos de avaliações e comentários, incluindo a exclusão da conta criada pelo teste. Instale o Chromium uma vez:
+
+```powershell
+npx playwright install chromium
+```
+
+Para executar contra a aplicação Docker local já iniciada:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = "https://destranque.local"
+npm run test:e2e:ui
+Remove-Item Env:PLAYWRIGHT_BASE_URL
+```
+
+Sem `PLAYWRIGHT_BASE_URL`, o Playwright inicia o backend e o Vite localmente; nesse modo, o MySQL deve estar disponível em `localhost:3306`, as migrations devem estar aplicadas e os dados públicos de demonstração devem ter sido carregados. A workflow do GitHub prepara esses dados e executa as suítes de API e navegador em cada PR.
 
 Para criar o primeiro administrador e carregar um curso e uma avaliação de demonstração, configure `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` e `BOOTSTRAP_ADMIN_CPF` no `.env` e execute:
 
