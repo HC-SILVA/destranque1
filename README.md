@@ -11,13 +11,13 @@ Aplicação React, API Express/Prisma e MySQL, executada em containers. O Nginx 
 ## Iniciar no Windows
 
 1. Instale o mkcert (por exemplo, `winget install FiloSottile.mkcert`) e abra o PowerShell.
-2. Neste workspace, o arquivo `.env` local já foi criado com senhas e segredo JWT aleatórios; ele é ignorado pelo Git e não deve ser compartilhado. Se estiver configurando um novo clone, crie sua configuração:
+2. Crie o arquivo `.env` local, caso ainda não exista. Ele é ignorado pelo Git e não deve ser compartilhado:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-   Gere valores aleatórios apenas com caracteres hexadecimais para `JWT_SECRET`, `MYSQL_PASSWORD` e `MYSQL_ROOT_PASSWORD`, por exemplo `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Use 48 bytes para o JWT e pelo menos 24 bytes para cada senha do banco.
+   Defina valores aleatórios apenas com caracteres hexadecimais para `JWT_SECRET`, `MYSQL_PASSWORD` e `MYSQL_ROOT_PASSWORD`, por exemplo `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Use 48 bytes para o JWT e pelo menos 24 bytes para cada senha do banco. Para criar o administrador inicial, preencha também `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` e `BOOTSTRAP_ADMIN_CPF` com dados válidos. Nunca versione nem compartilhe o `.env`.
 
 3. Gere o certificado local e instale a autoridade certificadora no computador:
 
@@ -52,6 +52,8 @@ As portas publicadas podem ser alteradas com `HTTP_PORT` e `HTTPS_PORT` no `.env
 
 ## Desenvolvimento e testes
 
+O frontend usa TypeScript (`.ts` e `.tsx`) como fonte oficial. Mantenha uma única versão de cada módulo para evitar que o Vite carregue arquivos antigos.
+
 Instale as dependências e valide os builds:
 
 ```powershell
@@ -61,12 +63,29 @@ npm --prefix frontend ci
 npm run build
 ```
 
-Os testes ponta a ponta fazem requisições HTTP ao backend real ligado ao MySQL e cobrem login/cadastro válidos e inválidos, além dos ciclos de criar, listar, editar e excluir posts e comentários, incluindo entradas inválidas e operações não autorizadas.
-Eles usam Docker Compose para iniciar o banco de teste e podem ser executados sem expor o MySQL:
+Os testes ponta a ponta da API fazem requisições HTTP ao backend real ligado ao MySQL e cobrem login/cadastro válidos e inválidos, consultas públicas e os ciclos de criar, listar, editar e excluir avaliações e comentários, incluindo entradas inválidas e operações não autorizadas. Execute a suíte com Docker ativo:
 
 ```powershell
-npm run test:e2e
+npm test
 ```
+
+`npm run test:e2e` é um alias para o mesmo comando. O Docker Compose inicia o banco de teste sem expor o MySQL no host.
+
+Os testes automatizados de navegador usam Playwright e verificam as páginas públicas, cadastro duplicado, login inválido e válido e os ciclos completos de avaliações e comentários, incluindo a exclusão da conta criada pelo teste. Instale o Chromium uma vez:
+
+```powershell
+npx playwright install chromium
+```
+
+Para executar contra a aplicação Docker local já iniciada:
+
+```powershell
+$env:PLAYWRIGHT_BASE_URL = "https://destranque.local"
+npm run test:e2e:ui
+Remove-Item Env:PLAYWRIGHT_BASE_URL
+```
+
+Sem `PLAYWRIGHT_BASE_URL`, o Playwright inicia o backend e o Vite localmente; nesse modo, o MySQL deve estar disponível em `localhost:3306`, as migrations devem estar aplicadas e os dados públicos de demonstração devem ter sido carregados. A workflow do GitHub prepara esses dados e executa as suítes de API e navegador em cada PR.
 
 Para criar o primeiro administrador e carregar um curso e uma avaliação de demonstração, configure `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` e `BOOTSTRAP_ADMIN_CPF` no `.env` e execute:
 
@@ -83,7 +102,7 @@ Os hooks Husky executam esses testes em `pre-commit` e `pre-push`. O hook `commi
 
 ## GitFlow
 
-O diretório recebido não contém um repositório Git. Para preservar o histórico e a conta remota corretos, crie/publice o repositório no GitHub e use esta organização:
+O projeto está no repositório GitHub `HC-SILVA/destranque1` e usa estas branches:
 
 - `main`: versões estáveis e releases.
 - `dev`: integração contínua do próximo release.
@@ -91,12 +110,13 @@ O diretório recebido não contém um repositório Git. Para preservar o histór
 - `release/<versao>`: estabilização a partir de `dev`; após aprovação, integrar em `main` e retornar as correções a `dev`.
 - `hotfix/<descricao>`: correção urgente criada a partir de `main`; integrar em `main` e `dev`.
 
-Exemplo, após criar o repositório no GitHub e cloná-lo:
+Para iniciar uma funcionalidade:
 
 ```powershell
-git switch -c dev
-git push -u origin dev
+git switch dev
+git pull --ff-only origin dev
 git switch -c feature/nome-da-alteracao
+git push -u origin feature/nome-da-alteracao
 ```
 
-Configure proteção de branch no GitHub para exigir PR e CI aprovado em `main` e `dev`; não faça commits diretos nessas branches. A workflow em `.github/workflows/ci.yml` valida migrations, testes de API e build do frontend em PRs e pushes para ambas.
+Abra um PR da feature para `dev`; não faça commits diretos em `main` ou `dev`. A workflow em `.github/workflows/ci.yml` valida migrations, testes da API e build do frontend em PRs e pushes para ambas.
