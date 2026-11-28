@@ -8,6 +8,7 @@
     "build": "npm run clean && tsc",
     "test": "npm run build && node --test tests/api.test.js",
     "test:container": "npx prisma migrate deploy && npm test",
+    "seed": "npm run build && node dist/seed.js",
     "start": "node dist/index.js",
     "prisma": "prisma"
   },

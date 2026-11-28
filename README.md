@@ -46,6 +46,7 @@ Para parar sem apagar dados, use `docker compose down`. O banco permanece no vol
 - Credenciais reais pertencem ao `.env` local, ignorado pelo Git. Não versione `.env`, chaves privadas ou certificados. `.env.example` contém apenas valores demonstrativos.
 - Se usar caracteres reservados de URL (`@`, `:`, `/`, `#`, `%`) na senha do banco, codifique-os percentualmente antes de usá-los na URL `DATABASE_URL`.
 - O Nginx define CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` e HSTS sobre HTTPS.
+- Cursos, avaliações e comentários podem ser consultados sem cadastro; criar, editar, excluir e matricular-se continuam exigindo autenticação.
 
 As portas publicadas podem ser alteradas com `HTTP_PORT` e `HTTPS_PORT` no `.env`.
 
@@ -66,6 +67,15 @@ Eles usam Docker Compose para iniciar o banco de teste e podem ser executados se
 ```powershell
 npm run test:e2e
 ```
+
+Para criar o primeiro administrador e carregar um curso e uma avaliação de demonstração, configure `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` e `BOOTSTRAP_ADMIN_CPF` no `.env` e execute:
+
+```powershell
+docker compose up -d --build backend
+docker compose exec backend npm run seed
+```
+
+O seed é seguro para executar novamente, não usa contas ou senhas padrão e adiciona o conteúdo de demonstração somente uma vez.
 
 Para desenvolver os servidores diretamente, use um MySQL local em `localhost:3306`, configure `backend/.env` a partir de `backend/.env.example` e execute `npx prisma migrate deploy` e `npm run dev` dentro de `backend`. Em outro terminal, execute `npm run dev` dentro de `frontend`; o proxy do Vite encaminha `/api` para a API local.
 
