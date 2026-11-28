@@ -1,71 +1,104 @@
+import dotenv from "dotenv";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { validarCPF, validarSenha } from "./utils/validators";
+
+dotenv.config();
 
 const prisma = new PrismaClient();
 
+function requiredEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} precisa estar definido para executar o seed.`);
+  return value;
+}
+
 async function main() {
-  const alice = await prisma.user.upsert({
-    where: { email: "teste.alice.20260920@example.com" },
-    update: { role: "ADMIN" },
+  const name = requiredEnv("BOOTSTRAP_ADMIN_NAME");
+  const email = requiredEnv("BOOTSTRAP_ADMIN_EMAIL").toLowerCase();
+  const password = requiredEnv("BOOTSTRAP_ADMIN_PASSWORD");
+  const cpf = requiredEnv("BOOTSTRAP_ADMIN_CPF").replace(/\D/g, "");
+
+  if (!validarSenha(password)) {
+    throw new Error("BOOTSTRAP_ADMIN_PASSWORD precisa ter pelo menos 8 caracteres, letras e números, sem espaços.");
+  }
+  if (!validarCPF(cpf)) {
+    throw new Error("BOOTSTRAP_ADMIN_CPF precisa ser um CPF válido.");
+  }
+
+  const admin = await prisma.user.upsert({
+    where: { email },
+    update: { name, role: "ADMIN" },
     create: {
-      name: "Alice",
-      email: "teste.alice.20260920@example.com",
-      password: await bcrypt.hash("Teste1234", 10),
-      cpf: "52998224725",
+      name,
+      email,
+      password: await bcrypt.hash(password, 10),
+      cpf,
       role: "ADMIN",
     },
   });
 
-  const bob = await prisma.user.upsert({
-    where: { email: "aluno.teste.20260920@example.com" },
-    update: { role: "USER" },
-    create: {
-      name: "Aluno Teste",
-      email: "aluno.teste.20260920@example.com",
-      password: await bcrypt.hash("Aluno1234", 10),
-      cpf: "12345678909",
-      role: "USER",
-    },
+  const courseTitle = "Fundamentos do Desenvolvimento Web";
+  const existingCourse = await prisma.course.findFirst({
+    where: { title: courseTitle, authorId: admin.id },
+    include: { lessons: true },
   });
 
-  const post1 = await prisma.post.create({
-    data: {
-      title: "Primeiro Post",
-      content: "Este é o conteúdo do primeiro post.",
-      authorId: alice.id,
-    },
-  });
+  if (!existingCourse) {
+    await prisma.course.create({
+      data: {
+        title: courseTitle,
+        description: "Aprenda a criar experiências digitais modernas com aulas práticas e visuais.",
+        imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+        category: "Tecnologia",
+        level: "Iniciante",
+        duration: 8,
+        authorId: admin.id,
+        lessons: {
+          create: [
+            {
+              title: "Como a web funciona",
+              content: "Uma introdução visual à estrutura de páginas e aplicações web.",
+              videoUrl: "",
+              position: 1,
+            },
+          ],
+        },
+      },
+    });
+  } else if (existingCourse.lessons.length === 0) {
+    await prisma.lesson.create({
+      data: {
+        title: "Como a web funciona",
+        content: "Uma introdução visual à estrutura de páginas e aplicações web.",
+        videoUrl: "",
+        position: 1,
+        courseId: existingCourse.id,
+      },
+    });
+  }
 
-  const post2 = await prisma.post.create({
-    data: {
-      title: "Segundo Post",
-      content: "Este é o conteúdo do segundo post.",
-      authorId: bob.id,
-    },
+  const reviewTitle = "Avaliação de demonstração";
+  const existingReview = await prisma.post.findFirst({
+    where: { title: reviewTitle, authorId: admin.id },
   });
+  if (!existingReview) {
+    await prisma.post.create({
+      data: {
+        title: reviewTitle,
+        content: "Use esta área para compartilhar sua experiência com os cursos.",
+        authorId: admin.id,
+      },
+    });
+  }
 
-  await prisma.comment.create({
-    data: {
-      content: "Ótimo post, parabéns!",
-      postId: post1.id,
-      userId: bob.id,
-    },
-  });
-
-  await prisma.comment.create({
-    data: {
-      content: "Concordo com você!",
-      postId: post2.id,
-      userId: alice.id,
-    },
-  });
+  console.log("Seed concluído: administrador, curso e avaliação de demonstração prontos.");
 }
 
 main()
-  .then(() => console.log("Seed executado com sucesso!"))
-  .catch((e) => {
-    console.error("Erro no seed:", e);
-    process.exit(1);
+  .catch((error: unknown) => {
+    console.error("Erro no seed:", error);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

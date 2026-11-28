@@ -15,7 +15,7 @@ interface Post {
 export default function Posts() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(1);
-  const { role, userId } = useContext(AuthContext);
+  const { role, userId, token } = useContext(AuthContext);
 
   async function fetchPosts() {
     try {
@@ -57,9 +57,10 @@ export default function Posts() {
       <Typography variant="h4" gutterBottom>
         {role === "ADMIN" ? "Avaliações dos alunos" : "Avaliações da plataforma"}
       </Typography>
-      <Link to="/posts/new">
+      {token && <Link to="/posts/new">
         <Button variant="contained" color="primary">Nova avaliação</Button>
-      </Link>
+      </Link>}
+      {posts.length === 0 && <Typography sx={{ mt: 3 }}>Ainda não há avaliações publicadas.</Typography>}
       {posts.map((p) => (
         <Card key={p.id} sx={{ marginTop: 2 }}>
           <CardContent>
@@ -74,11 +75,11 @@ export default function Posts() {
                 Excluir
               </Button>
             </>}
-            <Link to={`/comments/new/${p.id}`}>
+            {token && <Link to={`/comments/new/${p.id}`}>
               <Button variant="outlined" color="secondary" sx={{ marginLeft: 1 }}>
                 Novo Comentário
               </Button>
-            </Link>
+            </Link>}
           </CardContent>
         </Card>
       ))}

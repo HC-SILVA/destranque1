@@ -16,7 +16,7 @@ interface Comment {
 export default function Comments() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [page, setPage] = useState(1);
-  const { userId } = useContext(AuthContext);
+  const { userId, token } = useContext(AuthContext);
 
   async function fetchComments() {
     try {
@@ -46,7 +46,8 @@ export default function Comments() {
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Typography variant="h4" gutterBottom>Respostas às avaliações</Typography>
-      <Button component={Link} to="/comments/new/1" variant="contained" sx={{ mb: 3 }}>Novo comentário</Button>
+      {token && <Button component={Link} to="/posts" variant="contained" sx={{ mb: 3 }}>Comentar uma avaliação</Button>}
+      {comments.length === 0 && <Typography sx={{ mb: 2 }}>Ainda não há comentários.</Typography>}
       <Stack spacing={2}>
         {comments.map((c) => (
           <Card key={c.id}>
