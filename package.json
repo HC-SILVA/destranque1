@@ -1,0 +1,17 @@
+{
+  "name": "destranque1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicação Destranque1",
+  "scripts": {
+    "test": "npm run test:e2e",
+    "test:e2e": "docker compose up -d --wait --wait-timeout 90 database && docker compose run --build --rm --no-deps backend npm run test:container",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "husky": "^9.1.7"
+  }
+}
