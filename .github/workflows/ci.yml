@@ -53,6 +53,24 @@ jobs:
           DATABASE_URL: mysql://destranque_app:ci-test-password@127.0.0.1:3306/destranque1
           JWT_SECRET: ci-only-test-secret
         run: npm test
+      - name: Seed browser test data
+        working-directory: backend
+        env:
+          DATABASE_URL: mysql://destranque_app:ci-test-password@127.0.0.1:3306/destranque1
+          JWT_SECRET: ci-only-test-secret
+          BOOTSTRAP_ADMIN_NAME: Admin de teste E2E
+          BOOTSTRAP_ADMIN_EMAIL: browser-e2e-admin@example.com
+          BOOTSTRAP_ADMIN_PASSWORD: E2eAdmin2026!
+          BOOTSTRAP_ADMIN_CPF: "52998224725"
+        run: npm run seed
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end tests
+        env:
+          DATABASE_URL: mysql://destranque_app:ci-test-password@127.0.0.1:3306/destranque1
+          JWT_SECRET: ci-only-test-secret
+          CORS_ORIGIN: http://localhost:5173
+        run: npm run test:e2e:ui
