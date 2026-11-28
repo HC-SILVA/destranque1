@@ -38,8 +38,12 @@ export default function NavBar() {
   const { userName, token } = useContext(AuthContext);
 
   useEffect(() => {
+    if (!token) {
+      setNotifications([]);
+      return;
+    }
     api.get("/notifications").then((response) => setNotifications(response.data)).catch(() => undefined);
-  }, []);
+  }, [token]);
 
   async function readNotification(notification: NotificationItem) {
     if (!notification.read) {
@@ -62,6 +66,9 @@ export default function NavBar() {
   ];
   const publicItems = [
     { text: "Início", path: "/", icon: <SchoolIcon /> },
+    { text: "Avaliações", path: "/posts", icon: <PostAddIcon /> },
+    { text: "Cursos", path: "/courses", icon: <SchoolIcon /> },
+    { text: "Comentários", path: "/comments", icon: <CommentIcon /> },
     { text: "Entrar", path: "/login", icon: <AccountCircleIcon /> },
     { text: "Criar conta", path: "/register", icon: <EditIcon /> },
   ];
@@ -86,19 +93,21 @@ export default function NavBar() {
             Destranque1 {userName ? `- Bem-vindo, ${userName}` : ""}
           </Typography>
 
-          <IconButton color="inherit" onClick={(event) => setNotificationAnchor(event.currentTarget)} aria-label="notificações">
-            <Badge badgeContent={notifications.filter((item) => !item.read).length} color="error">
-              <NotificationsIcon />
-            </Badge>
-          </IconButton>
-          <Menu anchorEl={notificationAnchor} open={Boolean(notificationAnchor)} onClose={() => setNotificationAnchor(null)}>
-            {notifications.length === 0 && <MenuItem>Nenhuma notificação</MenuItem>}
-            {notifications.map((notification) => (
-              <MenuItem key={notification.id} onClick={() => readNotification(notification)} sx={{ maxWidth: 360, whiteSpace: "normal", fontWeight: notification.read ? "normal" : "bold" }}>
-                {notification.message}
-              </MenuItem>
-            ))}
-          </Menu>
+          {token && <>
+            <IconButton color="inherit" onClick={(event) => setNotificationAnchor(event.currentTarget)} aria-label="notificações">
+              <Badge badgeContent={notifications.filter((item) => !item.read).length} color="error">
+                <NotificationsIcon />
+              </Badge>
+            </IconButton>
+            <Menu anchorEl={notificationAnchor} open={Boolean(notificationAnchor)} onClose={() => setNotificationAnchor(null)}>
+              {notifications.length === 0 && <MenuItem>Nenhuma notificação</MenuItem>}
+              {notifications.map((notification) => (
+                <MenuItem key={notification.id} onClick={() => readNotification(notification)} sx={{ maxWidth: 360, whiteSpace: "normal", fontWeight: notification.read ? "normal" : "bold" }}>
+                  {notification.message}
+                </MenuItem>
+              ))}
+            </Menu>
+          </>}
 
           {/* Botões visíveis em telas médias/grandes */}
           <Box sx={{ display: { xs: "none", md: "block" } }}>

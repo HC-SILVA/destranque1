@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Box, Button, Card, CardContent, CardMedia, Chip, Container, Typography } from "@mui/material";
 import api from "../api/api";
 import { AuthContext } from "../context/AuthContext";
@@ -19,16 +19,20 @@ export default function CourseDetails() {
   const { id } = useParams();
   const [course, setCourse] = useState<Course | null>(null);
   const [enrolled, setEnrolled] = useState(false);
-  const { role } = useContext(AuthContext);
+  const { role, token } = useContext(AuthContext);
 
   useEffect(() => {
     api.get(`/courses/${id}`).then((courseResponse) => {
       setCourse(courseResponse.data);
-      return api.get(`/courses/${id}/enrollment`);
-    }).then((enrollmentResponse) => {
-      setEnrolled(enrollmentResponse.data.enrolled);
+      if (token && role === "USER") {
+        return api.get(`/courses/${id}/enrollment`).then((enrollmentResponse) => {
+          setEnrolled(enrollmentResponse.data.enrolled);
+        });
+      }
+      setEnrolled(false);
+      return undefined;
     }).catch(() => alert("Erro ao carregar curso."));
-  }, [id]);
+  }, [id, role, token]);
 
   async function handleEnroll() {
     try {
@@ -56,6 +60,7 @@ export default function CourseDetails() {
               {enrolled ? "Matrícula realizada" : "Matricular-se"}
             </Button>
           )}
+          {!token && <Button component={Link} to="/login" variant="outlined" sx={{ mt: 3 }}>Entre para se matricular</Button>}
         </CardContent>
       </Card>
       <Typography variant="h4" gutterBottom>Conteúdo do curso</Typography>
